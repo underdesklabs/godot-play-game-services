@@ -1,3 +1,10 @@
+## v3.4.0-ud1 (Underdesk Labs fork)
+v3.4.0 plus these fixes, built from this fork's tag `v3.4.0-ud1`:
+- Upstream [PR #126](https://github.com/godot-sdk-integrations/godot-play-game-services/pull/126): the plugin no longer replaces the default uncaught exception handler (crashes crash again instead of turning into ANRs, crash reporters see them).
+- Upstream [PR #127](https://github.com/godot-sdk-integrations/godot-play-game-services/pull/127): `loadGame` closes the snapshot it opened (`discardAndClose`), so a later `saveGame` in the same session can open it.
+- Upstream [PR #128](https://github.com/godot-sdk-integrations/godot-play-game-services/pull/128): `loadGame` resolves conflicts with `RESOLUTION_POLICY_HIGHEST_PROGRESS`, like `saveGame`.
+- `saveGame` emits `gameSaved` only after `commitAndClose` finishes, with its real result, and emits `gameSaved(false, ...)` when the snapshot cannot be opened, written or committed (before, `gameSaved(true, ...)` came before the commit and failures emitted nothing).
+
 ## v3.4.0
 ### Create `snapshotDeleted` signal and improve `deleteSnapshot` method
 Collaborator @o-tokar created a [Pull Request](https://github.com/godot-sdk-integrations/godot-play-game-services/pull/120) to improve the `deleteSnapshot` operation and adding a `snapshotDeleted` signal to it.
