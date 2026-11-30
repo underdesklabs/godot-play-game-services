@@ -78,25 +78,50 @@ class SnapshotsProxy(
                     handleConflict(Origin.SAVE.name, dataOrConflict.conflict)
                     return@addOnSuccessListener
                 }
-                dataOrConflict.data?.let { snapshot ->
-                    snapshot.snapshotContents.writeBytes(saveData)
-                    val metadata = SnapshotMetadataChange.Builder().apply {
-                        setDescription(description)
-                        setPlayedTimeMillis(playedTimeMillis)
-                        setProgressValue(progressValue)
-                    }.build()
-
-                    snapshotsClient.commitAndClose(snapshot, metadata)
-                    emitSignal(
-                        godot,
-                        GODOT_PLUGIN_NAME,
-                        gameSaved,
-                        true,
-                        fileName,
-                        description
-                    )
+                val snapshot = dataOrConflict.data
+                if (snapshot == null) {
+                    emitSaveResult(false, fileName, description)
+                    return@addOnSuccessListener
                 }
+                if (!snapshot.snapshotContents.writeBytes(saveData)) {
+                    Log.e(tag, "Could not write the contents of snapshot $fileName.")
+                    snapshotsClient.discardAndClose(snapshot)
+                    emitSaveResult(false, fileName, description)
+                    return@addOnSuccessListener
+                }
+                val metadata = SnapshotMetadataChange.Builder().apply {
+                    setDescription(description)
+                    setPlayedTimeMillis(playedTimeMillis)
+                    setProgressValue(progressValue)
+                }.build()
+
+                // Report the save only once the commit has finished, with its real result.
+                snapshotsClient.commitAndClose(snapshot, metadata)
+                    .addOnCompleteListener { task ->
+                        if (!task.isSuccessful) {
+                            Log.e(
+                                tag,
+                                "Error while committing snapshot $fileName. Cause: ${task.exception}"
+                            )
+                        }
+                        emitSaveResult(task.isSuccessful, fileName, description)
+                    }
             }
+            .addOnFailureListener { exception ->
+                Log.e(tag, "Error while opening snapshot $fileName for saving. Cause: $exception")
+                emitSaveResult(false, fileName, description)
+            }
+    }
+
+    private fun emitSaveResult(saved: Boolean, fileName: String, description: String) {
+        emitSignal(
+            godot,
+            GODOT_PLUGIN_NAME,
+            gameSaved,
+            saved,
+            fileName,
+            description
+        )
     }
 
     fun loadGame(fileName: String, createIfNotFound: Boolean) {
