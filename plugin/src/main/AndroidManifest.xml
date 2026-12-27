@@ -16,6 +16,12 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.${godotPluginName}"
             android:value="${godotPluginPackageName}.GodotAndroidPlugin"/>
+
+        <!-- Studio patch (ud3): starts the SDK early, only where the player signed in before. -->
+        <provider
+            android:name="${godotPluginPackageName}.signin.EarlyStartProvider"
+            android:authorities="${applicationId}.playgamesearlystart"
+            android:exported="false"/>
     </application>
 
 </manifest>

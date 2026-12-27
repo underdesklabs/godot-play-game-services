@@ -74,7 +74,13 @@ class AndroidExportPlugin extends EditorExportPlugin:
 		if not _supports_platform(platform):
 			return ""
 
-		return "<meta-data android:name=\"com.google.android.gms.games.APP_ID\" android:value=\"@string/game_services_project_id\"/>"
+		# Studio patch (ud3): the SDK's own provider signs everybody in at app start. The plugin's EarlyStartProvider does
+		# it only where the player has signed in before; until then nothing starts before initialize().
+		return """
+			<meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/game_services_project_id" />
+			<provider android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+				android:authorities="${applicationId}.playgamesinitprovider" tools:node="remove" />
+			"""
 
 	func _get_name():
 		return _plugin_name

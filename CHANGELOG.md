@@ -1,3 +1,10 @@
+## v3.4.0-ud3 (Underdesk Labs fork)
+- No sign-in at app start for a player who never signed in: the export drops the SDK's `PlayGamesInitProvider`, and the clients are created on first use instead of in the plugin's constructor. Call `initialize()` before any other method.
+- A player who has signed in once on this device is still signed in silently on later launches: `EarlyStartProvider` starts the SDK before the activity is created (the only moment the SDK signs in by itself).
+
+## v3.4.0-ud2 (Underdesk Labs fork)
+- The export plugin skips non-Android exports and a missing `android/build/res/values` folder.
+
 ## v3.4.0-ud1 (Underdesk Labs fork)
 v3.4.0 plus these fixes, built from this fork's tag `v3.4.0-ud1`:
 - Upstream [PR #126](https://github.com/godot-sdk-integrations/godot-play-game-services/pull/126): the plugin no longer replaces the default uncaught exception handler (crashes crash again instead of turning into ANRs, crash reporters see them).

@@ -24,12 +24,15 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     /** @suppress */
     override fun getPluginName() = BuildConfig.GODOT_PLUGIN_NAME
 
-    private val signInProxy = SignInProxy(godot)
-    private val achievementsProxy = AchievementsProxy(godot)
-    private val leaderboardsProxy = LeaderboardsProxy(godot)
-    private val playersProxy = PlayersProxy(godot)
-    private val snapshotsProxy = SnapshotsProxy(godot)
-    private val eventsProxy = EventsProxy(godot)
+    // Studio patch (ud3): the SDK's PlayGamesInitProvider is dropped from the manifest, so the clients exist only after
+    // initialize(); creating one earlier throws.
+    private var initialized = false
+    private val signInProxy by lazy { SignInProxy(godot) }
+    private val achievementsProxy by lazy { AchievementsProxy(godot) }
+    private val leaderboardsProxy by lazy { LeaderboardsProxy(godot) }
+    private val playersProxy by lazy { PlayersProxy(godot) }
+    private val snapshotsProxy by lazy { SnapshotsProxy(godot) }
+    private val eventsProxy by lazy { EventsProxy(godot) }
 
     /** @suppress */
     override fun getPluginSignals(): MutableSet<SignalInfo> {
@@ -39,6 +42,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     /** @suppress */
     override fun onMainActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onMainActivityResult(requestCode, resultCode, data)
+        if (!initialized) return
         playersProxy.onActivityResult(requestCode, resultCode, data)
         snapshotsProxy.onActivityResult(requestCode, resultCode, data)
     }
@@ -63,6 +67,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     fun initialize() {
         Log.d(pluginName, "Initializing Google Play Game Services")
         PlayGamesSdk.initialize(activity!!)
+        initialized = true
     }
 
     /**

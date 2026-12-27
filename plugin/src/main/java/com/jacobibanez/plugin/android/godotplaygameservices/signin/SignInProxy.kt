@@ -21,6 +21,7 @@ class SignInProxy(
         gamesSignInClient.isAuthenticated.addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 Log.d(tag, "User authenticated: ${task.result.isAuthenticated}")
+                if (task.result.isAuthenticated) EarlyStartProvider.remember(godot.getActivity()!!)
                 emitSignal(
                     godot,
                     BuildConfig.GODOT_PLUGIN_NAME,
@@ -44,6 +45,7 @@ class SignInProxy(
         gamesSignInClient.signIn().addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 Log.d(tag, "User signed in: ${task.result.isAuthenticated}")
+                if (task.result.isAuthenticated) EarlyStartProvider.remember(godot.getActivity()!!)
                 emitSignal(
                     godot,
                     BuildConfig.GODOT_PLUGIN_NAME,
