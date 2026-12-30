@@ -18,7 +18,7 @@ class EarlyStartProvider : ContentProvider() {
 
     override fun onCreate(): Boolean {
         val app = context?.applicationContext ?: return false
-        if (marker(app).exists()) {
+        if (signedInBefore(app)) {
             Log.d(TAG, "Signed in before: starting the Play Games SDK")
             PlayGamesSdk.initialize(app)
         }
@@ -39,6 +39,8 @@ class EarlyStartProvider : ContentProvider() {
 
         /** Outside backups: a restored copy on another device starts without it. */
         private fun marker(context: Context) = File(context.noBackupFilesDir, "play_games_signed_in")
+
+        fun signedInBefore(context: Context) = marker(context).exists()
 
         /** Called after every successful sign-in. */
         fun remember(context: Context) {

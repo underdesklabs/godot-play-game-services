@@ -25,6 +25,7 @@ fun getSignals(): MutableSet<SignalInfo> = mutableSetOf(
 
     SnapshotSignals.gameSaved,
     SnapshotSignals.gameLoaded,
+    SnapshotSignals.gameLoadFailed,
     SnapshotSignals.conflictEmitted,
     SnapshotSignals.snapshotsLoaded,
     SnapshotSignals.snapshotDeleted,
@@ -180,6 +181,14 @@ object SnapshotSignals {
      * @return A [Dictionary] representing a [com.google.android.gms.games.snapshot.Snapshot](https://developers.google.com/android/reference/com/google/android/gms/games/snapshot/Snapshot) or null if the Snapshot wasn't found.
      */
     val gameLoaded = SignalInfo("gameLoaded", String::class.java)
+
+    /**
+     * Studio patch (ud4). This signal is emitted when [com.jacobibanez.plugin.android.godotplaygameservices.GodotAndroidPlugin.loadGame]
+     * fails for any reason but a missing snapshot or a conflict, so the state of the cloud copy is unknown.
+     *
+     * @return The name of the save file.
+     */
+    val gameLoadFailed = SignalInfo("gameLoadFailed", String::class.java)
 
     /**
      * This signal is emitted when saving or loading a game, whenever a conflict occurs.

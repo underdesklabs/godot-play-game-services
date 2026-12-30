@@ -2,13 +2,15 @@ package com.jacobibanez.plugin.android.godotplaygameservices
 
 import android.content.Intent
 import android.util.Log
-import com.google.android.gms.games.PlayGamesSdk
 import com.jacobibanez.plugin.android.godotplaygameservices.achievements.AchievementsProxy
 import com.jacobibanez.plugin.android.godotplaygameservices.events.EventsProxy
 import com.jacobibanez.plugin.android.godotplaygameservices.leaderboards.LeaderboardsProxy
 import com.jacobibanez.plugin.android.godotplaygameservices.players.PlayersProxy
+import com.jacobibanez.plugin.android.godotplaygameservices.signals.SignInSignals
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.getSignals
+import com.jacobibanez.plugin.android.godotplaygameservices.signin.EarlyStartProvider
 import com.jacobibanez.plugin.android.godotplaygameservices.signin.SignInProxy
+import com.jacobibanez.plugin.android.godotplaygameservices.signin.startSdkOnScreen
 import com.jacobibanez.plugin.android.godotplaygameservices.snapshots.SnapshotsProxy
 import org.godotengine.godot.Godot
 import org.godotengine.godot.plugin.GodotPlugin
@@ -25,7 +27,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName() = BuildConfig.GODOT_PLUGIN_NAME
 
     // Studio patch (ud3): the SDK's PlayGamesInitProvider is dropped from the manifest, so the clients exist only after
-    // initialize(); creating one earlier throws.
+    // the SDK started (ud4: startSdk()); creating one earlier throws.
     private var initialized = false
     private val signInProxy by lazy { SignInProxy(godot) }
     private val achievementsProxy by lazy { AchievementsProxy(godot) }
@@ -61,12 +63,19 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
      * 		printerr("No plugin found!")
      *```
      *
-     * If the user has automatic sign-in enabled, the initialization will check for authentication.
+     * Studio patch (ud4): where the player never signed in, the SDK starts with the first [signIn] instead. A running
+     * SDK signs in by itself when the next activity is created (an ad, a consent form), without a tap.
      */
     @UsedByGodot
     fun initialize() {
+        if (EarlyStartProvider.signedInBefore(activity!!)) startSdk()
+        else Log.d(pluginName, "Never signed in here: Google Play Game Services starts with signIn()")
+    }
+
+    private fun startSdk() {
+        if (initialized) return
         Log.d(pluginName, "Initializing Google Play Game Services")
-        PlayGamesSdk.initialize(activity!!)
+        startSdkOnScreen(activity!!)
         initialized = true
     }
 
@@ -77,7 +86,10 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
      * The method emits the [com.jacobibanez.plugin.android.godotplaygameservices.signals.SignInSignals.userAuthenticated] signal.
      */
     @UsedByGodot
-    fun isAuthenticated() = signInProxy.isAuthenticated()
+    fun isAuthenticated() {
+        if (initialized) signInProxy.isAuthenticated()
+        else emitSignal(SignInSignals.userAuthenticated.name, false)
+    }
 
     /**
      * Use this method to provide a manual way to the user for signing in.
@@ -85,7 +97,10 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
      * The method emits the [com.jacobibanez.plugin.android.godotplaygameservices.signals.SignInSignals.userAuthenticated] signal.
      */
     @UsedByGodot
-    fun signIn() = signInProxy.signIn()
+    fun signIn() {
+        startSdk()
+        signInProxy.signIn()
+    }
 
     /**
      * Requests server-side access to Play Games Services for the currently signed-in player.
@@ -428,7 +443,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     /**
      * Loads game data from the Google Cloud. This method emits the [com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.gameLoaded]
-     * signal.
+     * signal, or [com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.gameLoadFailed] when
+     * the snapshot cannot be opened (a missing one is `gameLoaded(null)`).
      *
      * @param fileName The name of the save file. Must be between 1 and 100 non-URL-reserved
      * characters (a-z, A-Z, 0-9, or the symbols "-", ".", "_", or "~").

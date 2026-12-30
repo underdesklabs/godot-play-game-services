@@ -1,3 +1,8 @@
+## v3.4.0-ud4 (Underdesk Labs fork)
+- The first `signIn()` on a device opens the sign-in sheet. The SDK opens it from the activity it saw start or resume after its own start; started from Godot it had missed that and answered `false` at once until the app was left and reopened.
+- `initialize()` starts the SDK only where the player signed in before; elsewhere `signIn()` starts it, and `isAuthenticated()` answers `false` without it. A running SDK that has not signed in yet does so by itself when any later activity is created (an ad, a consent form).
+- New signal `gameLoadFailed(file_name)`: `loadGame` could not open the snapshot (before, nothing was emitted). A missing snapshot is still `gameLoaded(null)`.
+
 ## v3.4.0-ud3 (Underdesk Labs fork)
 - No sign-in at app start for a player who never signed in: the export drops the SDK's `PlayGamesInitProvider`, and the clients are created on first use instead of in the plugin's constructor. Call `initialize()` before any other method.
 - A player who has signed in once on this device is still signed in silently on later launches: `EarlyStartProvider` starts the SDK before the activity is created (the only moment the SDK signs in by itself).

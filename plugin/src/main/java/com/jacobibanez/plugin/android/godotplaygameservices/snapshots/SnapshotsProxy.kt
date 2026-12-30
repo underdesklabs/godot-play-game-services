@@ -16,6 +16,7 @@ import com.google.gson.Gson
 import com.jacobibanez.plugin.android.godotplaygameservices.BuildConfig.GODOT_PLUGIN_NAME
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.conflictEmitted
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.snapshotDeleted
+import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.gameLoadFailed
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.gameLoaded
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.gameSaved
 import com.jacobibanez.plugin.android.godotplaygameservices.signals.SnapshotSignals.snapshotsLoaded
@@ -134,7 +135,10 @@ class SnapshotsProxy(
                         handleConflict(Origin.LOAD.name, dataOrConflict.conflict)
                         return@addOnCompleteListener
                     }
-                    dataOrConflict.data?.let { snapshot ->
+                    val snapshot = dataOrConflict.data
+                    if (snapshot == null) {
+                        emitSignal(godot, GODOT_PLUGIN_NAME, gameLoadFailed, fileName)
+                    } else {
                         val game = Gson().toJson(fromSnapshot(godot, snapshot))
                         snapshotsClient.discardAndClose(snapshot)
                         emitSignal(
@@ -157,6 +161,8 @@ class SnapshotsProxy(
                             gameLoaded,
                             Gson().toJson(null)
                         )
+                    } else {
+                        emitSignal(godot, GODOT_PLUGIN_NAME, gameLoadFailed, fileName)
                     }
                 }
             }
